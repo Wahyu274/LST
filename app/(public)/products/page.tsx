@@ -68,15 +68,20 @@ export default async function ProductsListingPage(props: {
 
   try {
     categories = await prisma.productCategory.findMany({
-      where: { deletedAt: null } as any,
+      where: { deletedAt: null, status: 'PUBLISHED' },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
   } catch (e) {
     console.error('Error fetching product categories:', e);
   }
 
-  const whereClause: any = { deletedAt: null };
+  const whereClause: any = {
+    deletedAt: null,
+    status: 'PUBLISHED',
+    category: { deletedAt: null, status: 'PUBLISHED' },
+  };
   if (searchParams?.category) {
-    whereClause.category = { slug: searchParams.category };
+    whereClause.category = { ...whereClause.category, slug: searchParams.category };
   }
   if (searchParams?.search) {
     whereClause.OR = [
@@ -95,7 +100,11 @@ export default async function ProductsListingPage(props: {
     console.error('Error fetching products:', e);
   }
 
-  if (!products || products.length === 0) {
+  // Demo products are only for a completely empty catalog. When a visitor filters by a
+  // category (e.g. a newly created one with no products yet) or searches, show an empty
+  // state instead of unrelated placeholder products.
+  const isFiltered = Boolean(searchParams?.category || searchParams?.search);
+  if (!isFiltered && (!products || products.length === 0)) {
     products = FALLBACK_PRODUCTS;
   }
 
@@ -144,6 +153,16 @@ export default async function ProductsListingPage(props: {
         </div>
       </div>
 
+      {products.length === 0 && (
+        <div className="text-center py-16 rounded-2xl border border-dashed border-slate-300 bg-white space-y-3">
+          <p className="text-sm font-semibold text-slate-700">Belum ada produk pada kategori ini.</p>
+          <p className="text-xs text-slate-500">Hubungi tim kami untuk informasi ketersediaan dan penawaran.</p>
+          <Link href="/products" className="inline-block text-xs font-semibold text-brand-600 hover:underline">
+            Lihat semua produk
+          </Link>
+        </div>
+      )}
+
       {/* Product Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {products.map((prod: any) => (
@@ -165,7 +184,7 @@ export default async function ProductsListingPage(props: {
 
               <div className="p-6 space-y-3">
                 <span className="text-[11px] font-bold text-brand-600 tracking-wider uppercase">
-                  {prod.category.name}
+                  {prod.category?.name}
                 </span>
                 <h3 className="font-bold text-base text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-2">
                   {prod.name}

@@ -139,6 +139,7 @@ export default async function SolutionDetailPage({
   const keywords = getCategoryKeywords(solution.slug);
   const categories = await prisma.productCategory.findMany({
     where: {
+      deletedAt: null,
       OR: keywords.map((kw) => ({
         slug: { contains: kw },
       })),
@@ -150,6 +151,7 @@ export default async function SolutionDetailPage({
   let relatedProducts = await prisma.product.findMany({
     where: {
       deletedAt: null,
+      status: 'PUBLISHED',
       OR: [
         { categoryId: { in: categoryIds } },
         ...keywords.map((kw) => ({ name: { contains: kw } })),
@@ -165,6 +167,7 @@ export default async function SolutionDetailPage({
     const additional = await prisma.product.findMany({
       where: {
         deletedAt: null,
+        status: 'PUBLISHED',
         id: { notIn: relatedProducts.map((p: any) => p.id) },
       },
       take: 4 - relatedProducts.length,

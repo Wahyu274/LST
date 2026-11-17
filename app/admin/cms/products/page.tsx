@@ -137,7 +137,7 @@ export default function AdminProductsPage() {
   };
 
   const handleDeleteProduct = async (id: string, name: string) => {
-    if (!confirm(`Apakah Anda yakin ingin menghapus produk "${name}"?`)) return;
+    if (!confirm(`Arsipkan produk "${name}"? Produk akan disembunyikan dari katalog publik (bisa dipulihkan). Hapus permanen tersedia di menu Katalog Produk IT.`)) return;
 
     try {
       const res = await fetch(`/api/admin/products?id=${id}`, { method: 'DELETE' });

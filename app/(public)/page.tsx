@@ -221,7 +221,7 @@ export default async function HomePage(): Promise<React.ReactNode> {
 
   try {
     featuredProducts = await prisma.product.findMany({
-      where: { isFeatured: true, deletedAt: null } as any,
+      where: { isFeatured: true, deletedAt: null, status: 'PUBLISHED' },
       take: 4,
       include: { category: true },
     });

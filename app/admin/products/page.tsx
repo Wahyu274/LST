@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import ImageUploader from '@/components/admin/ImageUploader';
-import { Plus, Edit2, Archive, RefreshCw, Star } from 'lucide-react';
+import { Plus, Edit2, Archive, RefreshCw, Star, Trash2 } from 'lucide-react';
 
 interface Category {
   id: string;
@@ -73,6 +73,10 @@ export default function AdminProductsPage() {
   // Confirm Archive State
   const [archiveTarget, setArchiveTarget] = useState<Product | null>(null);
   const [isArchiving, setIsArchiving] = useState(false);
+
+  // Confirm Permanent Delete State
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Load Categories
   useEffect(() => {
@@ -214,11 +218,35 @@ export default function AdminProductsPage() {
       if (data.success) {
         setArchiveTarget(null);
         fetchProducts();
+      } else {
+        alert(data.error || 'Gagal mengarsipkan produk');
       }
     } catch (err) {
       console.error(err);
     } finally {
       setIsArchiving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    try {
+      const res = await fetch(`/api/admin/products?id=${deleteTarget.id}&permanent=true`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (data.success) {
+        setDeleteTarget(null);
+        fetchProducts();
+      } else {
+        alert(data.error || 'Gagal menghapus produk');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Terjadi kesalahan koneksi');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -321,14 +349,25 @@ export default function AdminProductsPage() {
           >
             <Edit2 className="w-3.5 h-3.5" />
           </Button>
+          {!row.deletedAt && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-amber-600 hover:bg-amber-50"
+              onClick={() => setArchiveTarget(row)}
+              title="Arsipkan Produk"
+            >
+              <Archive className="w-3.5 h-3.5" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
             className="text-red-600 hover:bg-red-50"
-            onClick={() => setArchiveTarget(row)}
-            title="Arsipkan Produk"
+            onClick={() => setDeleteTarget(row)}
+            title="Hapus Permanen"
           >
-            <Archive className="w-3.5 h-3.5" />
+            <Trash2 className="w-3.5 h-3.5" />
           </Button>
         </div>
       ),
@@ -565,7 +604,20 @@ export default function AdminProductsPage() {
         title="Arsipkan Produk?"
         description={`Apakah Anda yakin ingin mengarsipkan produk "${archiveTarget?.name}"? Produk tidak akan ditampilkan di katalog publik.`}
         confirmText="Arsipkan"
+        variant="warning"
         isLoading={isArchiving}
+      />
+
+      {/* Confirm Dialog for Permanent Delete */}
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Hapus Produk Permanen?"
+        description={`Produk "${deleteTarget?.name}" akan dihapus permanen dari database dan tidak bisa dikembalikan. Riwayat penawaran & penjualan tetap tersimpan (nama produk tetap tercatat). Lanjutkan?`}
+        confirmText="Hapus Permanen"
+        variant="danger"
+        isLoading={isDeleting}
       />
     </div>
   );

@@ -69,7 +69,7 @@ export default async function ProductDetailPage({
     include: { category: true },
   });
 
-  if (!product) {
+  if (!product || product.deletedAt || product.status !== 'PUBLISHED') {
     notFound();
   }
 
@@ -99,7 +99,7 @@ export default async function ProductDetailPage({
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-2">
             <span className="px-3 py-1 rounded-full bg-brand-50 text-brand-600 text-xs font-bold border border-brand-200">
-              {product.category.name} • {product.brand}
+              {product.category?.name} • {product.brand}
             </span>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900">{product.name}</h1>
           </div>
