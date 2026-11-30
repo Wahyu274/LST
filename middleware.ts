@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
+import { isMarkdownPath } from '@/lib/agent/constants';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'lst-secret-key-change-in-production-2026'
@@ -7,8 +8,47 @@ const JWT_SECRET = new TextEncoder().encode(
 
 const COOKIE_NAME = 'lst_session_token';
 
+/** q-value of a media type in an Accept header (0 when absent). Handles type/* and *\/*. */
+function acceptQ(accept: string, type: string): number {
+  const major = type.split('/')[0];
+  let best = 0;
+  let bestSpecificity = -1;
+  for (const part of accept.split(',')) {
+    const [range, ...params] = part.trim().toLowerCase().split(';');
+    const r = range.trim();
+    const specificity = r === type ? 2 : r === `${major}/*` ? 1 : r === '*/*' ? 0 : -1;
+    if (specificity < 0 || specificity < bestSpecificity) continue;
+    const qParam = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
+    const q = qParam ? parseFloat(qParam.slice(2)) : 1;
+    bestSpecificity = specificity;
+    best = Number.isFinite(q) ? q : 1;
+  }
+  return best;
+}
+
+/** True when the client explicitly asks for Markdown and prefers it at least as much as HTML. */
+function wantsMarkdown(req: NextRequest): boolean {
+  const accept = req.headers.get('accept') || '';
+  if (!/text\/markdown/i.test(accept)) return false;
+  const md = acceptQ(accept, 'text/markdown');
+  return md > 0 && md >= acceptQ(accept, 'text/html');
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  // Content negotiation for agents: serve a Markdown representation of key public pages.
+  if (isMarkdownPath(pathname)) {
+    if (wantsMarkdown(req)) {
+      const url = req.nextUrl.clone();
+      url.pathname = '/api/public/markdown';
+      url.search = `?path=${encodeURIComponent(pathname)}`;
+      return NextResponse.rewrite(url);
+    }
+    const res = NextResponse.next();
+    res.headers.set('Vary', 'Accept');
+    return res;
+  }
 
   const isAdminRoute = pathname.startsWith('/admin');
   const isCSRoute = pathname.startsWith('/cs');
@@ -98,5 +138,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/cs/:path*'],
+  matcher: ['/', '/solutions', '/products', '/faq', '/contact', '/admin/:path*', '/cs/:path*'],
 };

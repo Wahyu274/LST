@@ -204,8 +204,8 @@ export default function PublicFooter() {
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <p>© {new Date().getFullYear()} {settings.companyName}. All rights reserved.</p>
           <div className="flex gap-6">
-            <Link href="/faq" className="hover:text-slate-400">Kebijakan Privasi</Link>
-            <Link href="/faq" className="hover:text-slate-400">Syarat & Ketentuan</Link>
+            <Link href="/privacy" className="hover:text-slate-400">Kebijakan Privasi</Link>
+            <Link href="/terms" className="hover:text-slate-400">Syarat & Ketentuan (Terms)</Link>
           </div>
         </div>
       </div>
