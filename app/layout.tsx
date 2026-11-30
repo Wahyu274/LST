@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Manrope, Inter } from 'next/font/google';
 import './globals.css';
+import { SITE_URL } from '@/lib/agent/constants';
 
 const manrope = Manrope({
   subsets: ['latin'],
@@ -17,6 +18,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  // './' resolves against each route's own pathname, so every page gets a self-referencing canonical.
+  alternates: { canonical: './' },
   title: 'CV Life Solution Technology | Technology Solution & Digital Transformation Partner',
   description:
     'Mitra transformasi digital terpercaya untuk sekolah, kampus, perusahaan, & instansi. Solusi Smart Classroom, IT Equipment, Jaringan FO/WiFi, CCTV Enterprise, Custom Software, dan AI Learning.',

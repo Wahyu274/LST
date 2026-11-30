@@ -1,5 +1,11 @@
 # Robots.txt for CV Life Solution Technology (lifesolution.co.id)
+
+# Content Signals (https://contentsignals.org) - how automated agents may use this content:
+#   search   = building a search index and showing links/snippets in results
+#   ai-input = using content as real-time input to AI answers (grounding / RAG)
+#   ai-train = training or fine-tuning AI models
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /about
 Allow: /contact
@@ -8,6 +14,11 @@ Allow: /insights
 Allow: /portfolio
 Allow: /products
 Allow: /solutions
+Allow: /terms
+Allow: /privacy
+Allow: /llms.txt
+Allow: /.well-known/
+Allow: /mcp
 
 # Disallow internal dashboards, authentication, and API endpoints
 Disallow: /admin/
