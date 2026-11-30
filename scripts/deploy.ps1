@@ -1,6 +1,6 @@
 <#
-  Deploy satu perintah: commit semua perubahan, push ke main, lalu GitHub Actions
-  (.github/workflows/deploy.yml) otomatis deploy ke Hostinger.
+  Deploy satu perintah: commit semua perubahan lalu push ke main. Integrasi Git bawaan
+  Hostinger otomatis build dan deploy dari main (biasanya sekitar 2 menit).
 
   Pemakaian:
     npm run deploy
@@ -17,7 +17,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Repo = 'Wahyu274/LST'
 $Branch = 'main'
 
 function Fail([string]$text) {
@@ -91,5 +90,6 @@ Invoke-Git push origin $Branch
 
 $sha = (& git rev-parse --short HEAD).Trim()
 Write-Host ""
-Write-Host "Berhasil push $sha ke $Branch. Deploy ke Hostinger berjalan otomatis." -ForegroundColor Green
-Write-Host "Pantau progres: https://github.com/$Repo/actions"
+Write-Host "Berhasil push $sha ke $Branch." -ForegroundColor Green
+Write-Host "Hostinger otomatis build dan deploy dari $Branch (biasanya sekitar 2 menit)."
+Write-Host "Pantau progres di hPanel Hostinger, atau cek https://lifesolution.co.id setelah beberapa menit."
