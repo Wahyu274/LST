@@ -1,5 +1,3 @@
-import { getCompanyInfo, listFaqs, listSolutions, searchProducts, absoluteUrl } from '@/lib/agent/site';
-
 /**
  * Read-only tools exposed to AI agents via the MCP endpoint (/mcp) and, in the browser,
  * via WebMCP (navigator.modelContext). Definitions here are the single source of truth.
@@ -19,7 +17,7 @@ export const AGENT_TOOLS: AgentTool[] = [
     description:
       'Get CV Life Solution Technology (LST) company profile and contact details: address, phone/WhatsApp, email, KBLI business codes and social profiles.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    run: async () => getCompanyInfo(),
+    run: async () => (await import('@/lib/agent/site')).getCompanyInfo(),
   },
   {
     name: 'list_solutions',
@@ -27,12 +25,14 @@ export const AGENT_TOOLS: AgentTool[] = [
     description:
       'List the technology solutions LST offers (Smart Classroom/IFP, fiber optic & WiFi, CCTV, IT procurement, custom software, etc.) with links.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    run: async () =>
-      (await listSolutions()).map((s) => ({
+    run: async () => {
+      const { listSolutions, absoluteUrl } = await import('@/lib/agent/site');
+      return (await listSolutions()).map((s) => ({
         title: s.title,
         tagline: s.tagline,
         url: absoluteUrl(`/solutions/${s.slug}`),
-      })),
+      }));
+    },
   },
   {
     name: 'search_products',
@@ -47,15 +47,20 @@ export const AGENT_TOOLS: AgentTool[] = [
       },
       additionalProperties: false,
     },
-    run: async (args) =>
-      searchProducts(typeof args.query === 'string' ? args.query.slice(0, 100) : '', Number(args.limit) || 10),
+    run: async (args) => {
+      const { searchProducts } = await import('@/lib/agent/site');
+      return searchProducts(
+        typeof args.query === 'string' ? args.query.slice(0, 100) : '',
+        Number(args.limit) || 10,
+      );
+    },
   },
   {
     name: 'list_faqs',
     title: 'List FAQs',
     description: 'Get frequently asked questions and answers about LST services, ordering, warranty and support.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    run: async () => listFaqs(50),
+    run: async () => (await import('@/lib/agent/site')).listFaqs(50),
   },
 ];
 
