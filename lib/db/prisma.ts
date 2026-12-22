@@ -1,29 +1,32 @@
 import { PrismaClient } from '@prisma/client';
-import path from 'path';
-import fs from 'fs';
 
-// Ensure SQLite dev.db path is resolved correctly for both local development and production (Hostinger)
-if (!process.env.DATABASE_URL || process.env.DATABASE_URL.includes('dev.db')) {
-  const prismaDir = path.resolve(process.cwd(), 'prisma');
-  if (!fs.existsSync(prismaDir)) {
-    fs.mkdirSync(prismaDir, { recursive: true });
-  }
-  const dbPath = path.resolve(prismaDir, 'dev.db').replace(/\\/g, '/');
-  process.env.DATABASE_URL = `file:${dbPath}`;
+const databaseUrl = process.env.DATABASE_URL?.trim();
+
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is required. Set it to a PostgreSQL connection URL in the server environment.');
 }
 
+if (!/^postgres(?:ql)?:\/\//i.test(databaseUrl)) {
+  throw new Error('DATABASE_URL must start with postgresql:// or postgres://. Check the server environment configuration.');
+}
+
+let dbUrl: URL;
+try {
+  dbUrl = new URL(databaseUrl);
+} catch {
+  throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL.');
+}
+
+if (!dbUrl.hostname) {
+  throw new Error('DATABASE_URL must include a PostgreSQL server hostname.');
+}
+
+process.env.DATABASE_URL = databaseUrl;
+
 // Supabase Transaction Pooler (PgBouncer, port 6543) does not support prepared statements.
-// Without `pgbouncer=true` Prisma fails with: prepared statement "sX" already exists (42P05).
-if (/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL) && /:6543\//.test(process.env.DATABASE_URL)) {
-  try {
-    const dbUrl = new URL(process.env.DATABASE_URL);
-    if (dbUrl.searchParams.get('pgbouncer') !== 'true') {
-      dbUrl.searchParams.set('pgbouncer', 'true');
-      process.env.DATABASE_URL = dbUrl.toString();
-    }
-  } catch {
-    console.error('DATABASE_URL tidak valid. Pastikan password sudah di-URL-encode.');
-  }
+if (dbUrl.port === '6543' && dbUrl.searchParams.get('pgbouncer') !== 'true') {
+  dbUrl.searchParams.set('pgbouncer', 'true');
+  process.env.DATABASE_URL = dbUrl.toString();
 }
 
 const globalForPrisma = globalThis as unknown as {
